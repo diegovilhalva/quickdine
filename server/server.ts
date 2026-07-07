@@ -1,0 +1,39 @@
+import "dotenv/config";
+import express, { NextFunction, Request, Response } from 'express';
+import cors from "cors";
+import connectDB from "./config/db.js";
+
+const app = express();
+
+const allowedOrigins = process.env.CLIENT_URL?.split(",") || ["http://localhost:5173"];
+
+app.use(cors({
+    origin: allowedOrigins,
+    credentials: true,
+}))
+
+app.use(express.json());
+
+const port = process.env.PORT || 3000;
+
+app.get('/', (_req: Request, res: Response) => {
+    res.send('Server is Live!');
+});
+
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+    console.error(err.stack);
+    res.status(500).json({ message: "Something went wrong" });
+});
+
+const startServer = async () => {
+    await connectDB()
+    app.listen(port, () => {
+        console.log(`Server is running at http://localhost:${port}`);
+
+    })
+}
+
+
+
+
+startServer()
