@@ -1,0 +1,247 @@
+import { Response } from "express";
+import { Auth } from "../middlewares/auth.js";
+import { Restaurant } from "../models/Restaurant.js";
+import { v2 as cloudinary } from "cloudinary"
+import { Booking } from "../models/Booking.js";
+
+const uploadToCloudinary = (fileBuffer: Buffer): Promise<{ secure_url: string }> => {
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            { folder: "quickdine/restaurants" },
+            (error, result) => {
+                if (error) return reject(error);
+                if (!result) return reject(new Error("Upload failed"));
+                resolve({
+                    secure_url: result.secure_url
+                })
+            }
+        )
+        stream.end(fileBuffer)
+    })
+}
+
+export const getOwnerRestaurant = async (req: Auth, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ owner: req.user?._id })
+
+        if (!restaurant) {
+            res.status(404).json({ message: "You don't have a restaurant yet" })
+            return
+        }
+
+        res.json(restaurant)
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ message: "Internal server error" })
+    }
+}
+export const createOwnerRestaurant = async (req: Auth, res: Response): Promise<void> => {
+    try {
+        const existingRestaurant = await Restaurant.findOne({ owner: req.user?._id });
+        if (existingRestaurant) {
+            res.status(400).json({ message: "You already have a registered restaurant" });
+            return;
+        }
+
+        const { name, description, cuisine, priceRange, location, address, chef, tags, availableSlots, totalSeats } = req.body
+
+        if (!name || !description || !cuisine || !priceRange || !location || !address || !chef) {
+            res.status(400).json({
+                message: "Please provide all required fields"
+            })
+            return
+        }
+
+        const slug = name
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)/g, "");
+
+        const slugExists = await Restaurant.findOne({ slug })
+
+        if (slugExists) {
+            res.status(400).json({
+                message: "A restaurant with this name already exists"
+            })
+            return
+        }
+
+        let imageUrl = ""
+
+        if (req.file) {
+            const result = await uploadToCloudinary(req.file.buffer)
+            imageUrl = result.secure_url
+        }
+
+        const parsedTags = typeof tags === "string"
+            ? tags.split(",").map((t) => t.trim())
+            : (tags || []);
+
+        const parsedSlots = typeof availableSlots === "string"
+            ? availableSlots.split(",").map((s) => s.trim())
+            : (availableSlots || ["17:00", "18:00", "19:00", "20:00", "21:00"]);
+
+        const restaurant = await Restaurant.create({
+            name,
+            slug,
+            description,
+            cuisine,
+            priceRange,
+            location,
+            address,
+            chef,
+            image: imageUrl,
+            tags: parsedTags,
+            availableSlots: parsedSlots,
+            totalSeats: totalSeats ? Number(totalSeats) : 20,
+            owner: req.user?._id,
+            status: "pending"
+        })
+
+        res.status(201).json(restaurant)
+
+    } catch (error) {
+        if (error instanceof Error && error.name === "ValidationError") {
+            res.status(400).json({ message: error.message });
+            return;
+        }
+        console.error(error)
+        res.status(500).json({ message: "Internal server error" })
+    }
+}
+
+export const updateOwnerRestaurant = async (req: Auth, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ owner: req.user?._id })
+
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant profile not found" })
+            return
+        }
+
+        const { name, description, cuisine, priceRange, location, address, chef, tags, availableSlots, totalSeats } = req.body
+
+        if (name && name !== restaurant.name) {
+            const newSlug = name
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/(^-|-$)/g, "");
+
+            const slugExists = await Restaurant.findOne({ slug: newSlug, _id: { $ne: restaurant._id } });
+            if (slugExists) {
+                res.status(400).json({ message: "A restaurant with this name already exists" });
+                return;
+            }
+
+            restaurant.slug = newSlug;
+            restaurant.name = name;
+        }
+        if (description) restaurant.description = description
+        if (cuisine) restaurant.cuisine = cuisine
+        if (priceRange) restaurant.priceRange = priceRange
+        if (location) restaurant.location = location
+        if (address) restaurant.address = address
+        if (chef) restaurant.chef = chef
+        if (totalSeats) restaurant.totalSeats = Number(totalSeats)
+
+        if (tags) {
+            restaurant.tags = typeof tags === "string" ? tags.split(",").map((t) => t.trim()) : tags
+        }
+
+        if (availableSlots) {
+            restaurant.availableSlots = typeof availableSlots === "string" ? availableSlots.split(",").map((s) => s.trim()) : availableSlots
+        }
+
+
+        if (req.file) {
+            const result = await uploadToCloudinary(req.file.buffer)
+            restaurant.image = result.secure_url
+        }
+
+        const updated = await restaurant.save()
+
+        res.json(updated)
+
+
+    } catch (error) {
+        if (error instanceof Error && error.name === "ValidationError") {
+            res.status(400).json({ message: error.message });
+            return;
+        }
+        console.error(error)
+        res.status(500).json({ message: "Internal server error" })
+    }
+}
+
+
+export const getOwnerBookings = async (req: Auth, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ owner: req.user?._id })
+
+        if (!restaurant) {
+            res.status(404).json({
+                message: "Restaurant profile not found"
+            })
+            return
+        }
+
+        const bookings = await Booking.find({ restaurant: restaurant._id }).populate("user", "name email phone").sort({ date: -1, time: -1 })
+
+        res.json(bookings)
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ message: "Internal server error" })
+    }
+}
+
+export const updateBookingStatus = async (req: Auth, res: Response): Promise<void> => {
+    try {
+        const { status } = req.body
+
+        if (!status || !["confirmed", "cancelled", "completed"].includes(status)) {
+            res.status(400).json({
+                message: "Please enter a valid booking status"
+            })
+            return
+        }
+
+        const booking = await Booking.findById(req.params.id)
+
+        if (!booking) {
+            res.status(404).json({
+                message: "booking not found"
+            })
+            return
+        }
+
+        const restaurant = await Restaurant.findById(booking.restaurant)
+
+        if (!restaurant) {
+            res.status(404).json({
+                message: "Restaurant not found"
+            })
+            return
+        }
+
+        if (restaurant.owner.toString() !== req.user?._id.toString()) {
+            res.status(403).json({
+                message: "Not authorized to manage this booking"
+            })
+            return
+        }
+
+        booking.status = status
+        await booking.save()
+
+        res.json(booking)
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ message: "Internal server error" })
+    }
+}
