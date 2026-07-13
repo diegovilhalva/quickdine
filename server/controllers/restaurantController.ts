@@ -8,7 +8,7 @@ import { Booking } from "../models/Booking.js";
 
 export const getRestaurants = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { search, priceRange, rating, location, sort } = req.query
+        const { search, priceRange, cuisine, rating, location, sort } = req.query
 
         const queryObj: QueryFilter<IRestaurant> = { status: "approved" }
 
@@ -21,10 +21,25 @@ export const getRestaurants = async (req: Request, res: Response): Promise<void>
             queryObj.$or = [
                 { name: { $regex: safeSearch, $options: "i" } },
                 { tags: { $regex: safeSearch, $options: "i" } },
+                { cuisine: { $regex: safeSearch, $options: "i" } },
                 { location: { $regex: safeSearch, $options: "i" } }
             ];
         }
 
+        // Correção do Filtro de Culinária com tipagem estrita para o Mongoose
+        if (cuisine) {
+            const rawCuisines = Array.isArray(cuisine) ? cuisine : [cuisine];
+
+            // Forçamos o tipo do filtro para garantir que só passem strings primitivas
+            const validCuisines = rawCuisines.filter((c): c is string =>
+                typeof c === "string" && c.trim() !== ""
+            );
+
+            if (validCuisines.length > 0) {
+              
+                queryObj.cuisine = { $in: validCuisines as string[] };
+            }
+        }
         const VALID_PRICE_RANGES = ["$", "$$", "$$$", "$$$$"] as const;
         type PriceRange = typeof VALID_PRICE_RANGES[number];
 
