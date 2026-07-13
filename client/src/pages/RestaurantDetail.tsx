@@ -36,7 +36,7 @@ export default function RestaurantDetail() {
                 setRestaurant(res.data)
                 const today = new Date().toISOString().split("T")[0]
                 setSelectedDate(today)
-                console.log(selectedDate)
+              
 
             } catch (error: any) {
                 toast.error(error?.response?.data?.message || error?.message)
