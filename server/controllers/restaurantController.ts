@@ -26,11 +26,11 @@ export const getRestaurants = async (req: Request, res: Response): Promise<void>
             ];
         }
 
-        // Correção do Filtro de Culinária com tipagem estrita para o Mongoose
+      
         if (cuisine) {
             const rawCuisines = Array.isArray(cuisine) ? cuisine : [cuisine];
 
-            // Forçamos o tipo do filtro para garantir que só passem strings primitivas
+         
             const validCuisines = rawCuisines.filter((c): c is string =>
                 typeof c === "string" && c.trim() !== ""
             );
