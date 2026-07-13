@@ -39,7 +39,7 @@ export default function AuthModal() {
         if (isLoginTab) {
             success = await login(email, password);
         } else {
-            success = await register(name, email, password, phone, isOwner ? "owner" : "user");
+            success = await register(name, email, password, phone.trim() || undefined, isOwner ? "owner" : "user");
         }
 
         setFormLoading(false);
@@ -210,7 +210,7 @@ export default function AuthModal() {
                             {formLoading ? "PROCESSING..." : isLoginTab ? "LOGIN" : "CREATE ACCOUNT"}
                         </button>
 
-                        <p className="text-center text-[11px] text-black/55/80 mt-4 leading-relaxed">
+                        <p className="text-center text-[11px] text-black/55 mt-4 leading-relaxed">
                             By signing in, you agree to our{" "}
                             <a href="#" className="underline hover:text-primary">
                                 Terms of Service

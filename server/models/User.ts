@@ -32,7 +32,6 @@ const UserSchema = new Schema<IUser>({
     phone: {
         type: String,
         trim: true,
-        minlength: 8
     },
     role: {
         type: String,

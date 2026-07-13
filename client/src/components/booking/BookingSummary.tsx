@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Calendar, Users, Clock, MapPin } from "lucide-react";
+import { formatDateShort } from "../../lib/formatDate";
 
 interface BookingSummaryProps {
     restaurant: any;
@@ -36,7 +37,9 @@ export default function BookingSummary({ restaurant, date, slot, guests }: Booki
                     <span className="text-black/55 flex items-center gap-2">
                         <Calendar size={14} /> Date
                     </span>
-                    <span>{new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                    <span>
+                       <span>{formatDateShort(date)}</span>
+                    </span>
                 </div>
                 <div className="flex justify-between items-center">
                     <span className="text-black/55 flex items-center gap-2">

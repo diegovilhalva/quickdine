@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Link } from "react-router-dom";
 import { Calendar, Users, Clock, MapPin, Check } from "lucide-react";
+import { formatDateShort } from "../../lib/formatDate";
 
 interface BookingSuccessProps {
     confirmedBooking: any;
@@ -38,12 +39,7 @@ export default function BookingSuccess({ confirmedBooking, restaurant, date, slo
                     <div className="flex items-center gap-3">
                         <Calendar size={14} className="text-black/55" />
                         <span>
-                            {new Date(date).toLocaleDateString("en-US", {
-                                weekday: "long",
-                                year: "numeric",
-                                month: "long",
-                                day: "numeric",
-                            })}
+                          {formatDateShort(date)}
                         </span>
                     </div>
                     <div className="flex items-center gap-3">
