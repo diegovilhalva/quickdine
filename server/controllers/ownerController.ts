@@ -4,6 +4,9 @@ import { Restaurant } from "../models/Restaurant.js";
 import { v2 as cloudinary } from "cloudinary"
 import { Booking } from "../models/Booking.js";
 
+
+
+
 const uploadToCloudinary = (fileBuffer: Buffer): Promise<{ secure_url: string }> => {
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
@@ -14,6 +17,7 @@ const uploadToCloudinary = (fileBuffer: Buffer): Promise<{ secure_url: string }>
                 resolve({
                     secure_url: result.secure_url
                 })
+
             }
         )
         stream.end(fileBuffer)
